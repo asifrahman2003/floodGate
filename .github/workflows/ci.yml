@@ -30,3 +30,7 @@ jobs:
         run: go test -race -coverprofile=coverage.out ./...
       - name: coverage
         run: go tool cover -func=coverage.out | tail -1
+      - name: example configs are valid
+        run: |
+          go run ./cmd/floodgate -config config/example.yaml -listen :8080 -check
+          go run ./cmd/floodgate -config config/propsight-dev.yaml -check

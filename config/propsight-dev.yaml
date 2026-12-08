@@ -1,0 +1,52 @@
+# File: config/propsight-dev.yaml
+# Author: Asifur Rahman
+# Purpose: Runs floodGate in front of a local PropSight: Vite's /api proxy -> floodGate :5050 -> Flask :5052.
+
+# Vite's dev server already proxies /api to 127.0.0.1:5050, so floodGate takes
+# that port and Flask moves to 5052. Start Flask with PROPSIGHT_PORT=5052.
+listen: "127.0.0.1:5050"
+upstream: "http://127.0.0.1:5052"
+store: sharded
+log_level: debug # logs each 429 with its rule and key
+
+# No trusted header locally: every request comes from this machine, so the
+# connection address is the caller.
+
+cors:
+  allowed_origins: ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+# First match wins.
+rules:
+  # Render's health check and the UptimeRobot monitor.
+  - name: health
+    match: { paths: [/health] }
+    exempt: true
+
+  # Browser CORS preflights. Limiting them would break the real request
+  # with a confusing CORS error instead of a 429.
+  - name: preflight
+    match: { methods: [OPTIONS] }
+    exempt: true
+
+  # The AI analyst. Daily quotas live in PropSight; this stops bursts.
+  - name: ai-chat
+    match: { methods: [POST], paths: [/agent/chat] }
+    algorithm: token_bucket
+    limit: 5
+    per: 1m
+    burst: 2
+
+  # Sign-in and sign-up: slows password guessing before Flask's own checks.
+  - name: auth
+    match: { paths: [/auth/login, /auth/register] }
+    algorithm: token_bucket
+    limit: 10
+    per: 1m
+    burst: 5
+
+  # Everything else. The home page fires about 6 requests at once.
+  - name: default
+    algorithm: token_bucket
+    limit: 300
+    per: 1m
+    burst: 60

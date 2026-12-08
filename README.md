@@ -3,9 +3,51 @@
 A rate-limiting reverse proxy in Go. It counts requests per caller and turns
 away callers who go too fast, using a token bucket or a sliding-window counter.
 
-Work in progress. Done so far: both algorithms (M1) and the in-memory stores
-with their benchmarks (M2). The HTTP gateway, Redis mode, load tests and the
-PropSight deployment come next.
+Work in progress. Done so far: both algorithms (M1), the in-memory stores
+with their benchmarks (M2), and the HTTP gateway (M3). Redis mode, load tests
+and the PropSight deployment come next.
+
+## Quick start
+
+```sh
+make build
+./bin/floodgate -config config/example.yaml -listen :8080   # check a config: add -check
+```
+
+The gateway answers `/healthz` itself and serves Prometheus metrics at
+`/metrics` (to this machine only, unless a token is configured). Everything
+else is matched against the rules and forwarded to the upstream.
+
+[config/example.yaml](config/example.yaml) is the annotated config for
+PropSight in production. In short:
+
+- **Rules** are tried in order and the first match wins. A rule matches by
+  method and path (exact, or a prefix ending in `*`), keys callers by IP or by
+  a header, and uses a token bucket (`limit` per `per`, with a `burst`) or a
+  sliding window (`limit` per `per`). A rule can be `exempt`.
+- **Over the limit** the gateway answers `429` with `Retry-After` and a JSON
+  body; limited routes also get `RateLimit-Limit`, `RateLimit-Remaining` and
+  `RateLimit-Reset` on every response.
+- **Client IP** comes from the connection, or from a trusted header such as
+  `CF-Connecting-IP` when it arrives from a listed proxy range.
+  `X-Forwarded-For` is never trusted. IPv6 callers are grouped by /64.
+- **Passthrough:** the request goes upstream as it arrived (Host,
+  `X-Forwarded-*`, body, gzip), and responses stream back as they are written,
+  so server-sent events arrive one by one.
+
+### In front of a local PropSight
+
+Vite's dev server sends `/api` to port 5050, so floodGate takes that port and
+Flask moves to 5052:
+
+```sh
+# PropSight terminal 1
+PROPSIGHT_PORT=5052 PROPSIGHT_DEBUG=1 backend/.venv/bin/python backend/app.py
+# floodGate
+make run            # uses config/propsight-dev.yaml
+# PropSight terminal 2
+npm run dev         # then open http://localhost:5173
+```
 
 ## Running the tests
 

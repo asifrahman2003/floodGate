@@ -5,6 +5,7 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -X main.version=$(VERSION)
 BIN     := bin/floodgate
+CONFIG  ?= config/propsight-dev.yaml
 
 .PHONY: build run test cover lint bench bench-stores clean
 
@@ -12,7 +13,7 @@ build:
 	go build -ldflags "$(LDFLAGS)" -o $(BIN) ./cmd/floodgate
 
 run: build
-	./$(BIN)
+	./$(BIN) -config $(CONFIG)
 
 test:
 	go test -race ./...

@@ -1,0 +1,72 @@
+# File: config/example.yaml
+# Author: Asifur Rahman
+# Purpose: Annotated example config: PropSight's rules, as deployed on Render.
+
+# Render gives the public port in $PORT. Locally, set PORT or pass -listen.
+listen: ":${PORT}"
+
+# PropSight's gunicorn, on the same machine.
+upstream: "http://127.0.0.1:8000"
+
+# global, sharded or syncmap. See the README for how they compare.
+store: sharded
+
+# If a limit can't be checked: allow (fail open) or deny (503). In-memory
+# limits never fail; this matters for Redis mode.
+on_limiter_error: allow
+
+client_ip:
+  # Render's edge runs on Cloudflare, which writes the visitor's address into
+  # CF-Connecting-IP and overwrites any value the visitor sent. The only way
+  # to reach this container is through that edge, so every peer is trusted to
+  # set the header. Anywhere a client could connect directly, list only the
+  # proxy's ranges here instead.
+  trusted_header: CF-Connecting-IP
+  trusted_proxies: ["0.0.0.0/0", "::/0"]
+  ipv6_prefix: 64
+
+cors:
+  # Lets the browser read floodGate's own 429s, like PropSight's own replies.
+  # Reuses PropSight's comma-separated setting.
+  allowed_origins: ["${PROPSIGHT_ALLOWED_ORIGINS}"]
+
+metrics:
+  # When this variable is set, /metrics needs "Authorization: Bearer <token>".
+  # When it is not, /metrics answers only requests from this machine.
+  token_env: FLOODGATE_METRICS_TOKEN
+
+# First match wins.
+rules:
+  # Render's health check and the UptimeRobot monitor.
+  - name: health
+    match: { paths: [/health] }
+    exempt: true
+
+  # Browser CORS preflights. Limiting them would break the real request
+  # with a confusing CORS error instead of a 429.
+  - name: preflight
+    match: { methods: [OPTIONS] }
+    exempt: true
+
+  # The AI analyst. Daily quotas live in PropSight; this stops bursts.
+  - name: ai-chat
+    match: { methods: [POST], paths: [/agent/chat] }
+    algorithm: token_bucket
+    limit: 5
+    per: 1m
+    burst: 2
+
+  # Sign-in and sign-up: slows password guessing before Flask's own checks.
+  - name: auth
+    match: { paths: [/auth/login, /auth/register] }
+    algorithm: token_bucket
+    limit: 10
+    per: 1m
+    burst: 5
+
+  # Everything else. The home page fires about 6 requests at once.
+  - name: default
+    algorithm: token_bucket
+    limit: 300
+    per: 1m
+    burst: 60

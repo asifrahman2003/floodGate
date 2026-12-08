@@ -1,0 +1,452 @@
+[
+  {
+    "store": "global",
+    "scenario": "hot-key",
+    "cpus": 1,
+    "runs": 10,
+    "median_ns_per_op": 37.455,
+    "min_ns_per_op": 37.3,
+    "max_ns_per_op": 37.98,
+    "million_ops_per_sec": 26.69870511280203
+  },
+  {
+    "store": "global",
+    "scenario": "hot-key",
+    "cpus": 2,
+    "runs": 10,
+    "median_ns_per_op": 139.6,
+    "min_ns_per_op": 139.2,
+    "max_ns_per_op": 139.9,
+    "million_ops_per_sec": 7.163323782234957
+  },
+  {
+    "store": "global",
+    "scenario": "hot-key",
+    "cpus": 4,
+    "runs": 10,
+    "median_ns_per_op": 168.05,
+    "min_ns_per_op": 167.3,
+    "max_ns_per_op": 169.8,
+    "million_ops_per_sec": 5.950609937518595
+  },
+  {
+    "store": "global",
+    "scenario": "hot-key",
+    "cpus": 8,
+    "runs": 10,
+    "median_ns_per_op": 147.65,
+    "min_ns_per_op": 146.3,
+    "max_ns_per_op": 154.8,
+    "million_ops_per_sec": 6.772773450728073
+  },
+  {
+    "store": "global",
+    "scenario": "hot-key",
+    "cpus": 10,
+    "runs": 10,
+    "median_ns_per_op": 150.75,
+    "min_ns_per_op": 149.7,
+    "max_ns_per_op": 152.4,
+    "million_ops_per_sec": 6.633499170812604
+  },
+  {
+    "store": "sharded",
+    "scenario": "hot-key",
+    "cpus": 1,
+    "runs": 10,
+    "median_ns_per_op": 40.565,
+    "min_ns_per_op": 39.32,
+    "max_ns_per_op": 41.96,
+    "million_ops_per_sec": 24.65179341797116
+  },
+  {
+    "store": "sharded",
+    "scenario": "hot-key",
+    "cpus": 2,
+    "runs": 10,
+    "median_ns_per_op": 133.64999999999998,
+    "min_ns_per_op": 132.6,
+    "max_ns_per_op": 135,
+    "million_ops_per_sec": 7.482229704451928
+  },
+  {
+    "store": "sharded",
+    "scenario": "hot-key",
+    "cpus": 4,
+    "runs": 10,
+    "median_ns_per_op": 162.9,
+    "min_ns_per_op": 154.7,
+    "max_ns_per_op": 165.1,
+    "million_ops_per_sec": 6.138735420503376
+  },
+  {
+    "store": "sharded",
+    "scenario": "hot-key",
+    "cpus": 8,
+    "runs": 10,
+    "median_ns_per_op": 165.3,
+    "min_ns_per_op": 161.2,
+    "max_ns_per_op": 169.2,
+    "million_ops_per_sec": 6.049606775559588
+  },
+  {
+    "store": "sharded",
+    "scenario": "hot-key",
+    "cpus": 10,
+    "runs": 10,
+    "median_ns_per_op": 166.85000000000002,
+    "min_ns_per_op": 162.6,
+    "max_ns_per_op": 169.2,
+    "million_ops_per_sec": 5.993407252022774
+  },
+  {
+    "store": "syncmap",
+    "scenario": "hot-key",
+    "cpus": 1,
+    "runs": 10,
+    "median_ns_per_op": 40.980000000000004,
+    "min_ns_per_op": 40.17,
+    "max_ns_per_op": 43.71,
+    "million_ops_per_sec": 24.402147388970228
+  },
+  {
+    "store": "syncmap",
+    "scenario": "hot-key",
+    "cpus": 2,
+    "runs": 10,
+    "median_ns_per_op": 101.39500000000001,
+    "min_ns_per_op": 62.54,
+    "max_ns_per_op": 141.4,
+    "million_ops_per_sec": 9.862419251442377
+  },
+  {
+    "store": "syncmap",
+    "scenario": "hot-key",
+    "cpus": 4,
+    "runs": 10,
+    "median_ns_per_op": 133.3,
+    "min_ns_per_op": 99.35,
+    "max_ns_per_op": 175.8,
+    "million_ops_per_sec": 7.501875468867216
+  },
+  {
+    "store": "syncmap",
+    "scenario": "hot-key",
+    "cpus": 8,
+    "runs": 10,
+    "median_ns_per_op": 133.05,
+    "min_ns_per_op": 126.5,
+    "max_ns_per_op": 157.8,
+    "million_ops_per_sec": 7.51597143930853
+  },
+  {
+    "store": "syncmap",
+    "scenario": "hot-key",
+    "cpus": 10,
+    "runs": 10,
+    "median_ns_per_op": 144.85,
+    "min_ns_per_op": 140.2,
+    "max_ns_per_op": 179.3,
+    "million_ops_per_sec": 6.903693476009665
+  },
+  {
+    "store": "global",
+    "scenario": "many-keys",
+    "cpus": 1,
+    "runs": 10,
+    "median_ns_per_op": 60.18,
+    "min_ns_per_op": 59.67,
+    "max_ns_per_op": 64.76,
+    "million_ops_per_sec": 16.61681621801263
+  },
+  {
+    "store": "global",
+    "scenario": "many-keys",
+    "cpus": 2,
+    "runs": 10,
+    "median_ns_per_op": 112.25,
+    "min_ns_per_op": 93.77,
+    "max_ns_per_op": 125.7,
+    "million_ops_per_sec": 8.908685968819599
+  },
+  {
+    "store": "global",
+    "scenario": "many-keys",
+    "cpus": 4,
+    "runs": 10,
+    "median_ns_per_op": 148.5,
+    "min_ns_per_op": 139.2,
+    "max_ns_per_op": 161.7,
+    "million_ops_per_sec": 6.734006734006734
+  },
+  {
+    "store": "global",
+    "scenario": "many-keys",
+    "cpus": 8,
+    "runs": 10,
+    "median_ns_per_op": 180.05,
+    "min_ns_per_op": 174.4,
+    "max_ns_per_op": 183,
+    "million_ops_per_sec": 5.55401277422938
+  },
+  {
+    "store": "global",
+    "scenario": "many-keys",
+    "cpus": 10,
+    "runs": 10,
+    "median_ns_per_op": 199,
+    "min_ns_per_op": 196.6,
+    "max_ns_per_op": 211.1,
+    "million_ops_per_sec": 5.025125628140704
+  },
+  {
+    "store": "sharded",
+    "scenario": "many-keys",
+    "cpus": 1,
+    "runs": 10,
+    "median_ns_per_op": 68.58,
+    "min_ns_per_op": 67.98,
+    "max_ns_per_op": 72.85,
+    "million_ops_per_sec": 14.581510644502771
+  },
+  {
+    "store": "sharded",
+    "scenario": "many-keys",
+    "cpus": 2,
+    "runs": 10,
+    "median_ns_per_op": 43.56,
+    "min_ns_per_op": 42.49,
+    "max_ns_per_op": 44.76,
+    "million_ops_per_sec": 22.956841138659318
+  },
+  {
+    "store": "sharded",
+    "scenario": "many-keys",
+    "cpus": 4,
+    "runs": 10,
+    "median_ns_per_op": 28.395,
+    "min_ns_per_op": 27.29,
+    "max_ns_per_op": 32.11,
+    "million_ops_per_sec": 35.21746786406057
+  },
+  {
+    "store": "sharded",
+    "scenario": "many-keys",
+    "cpus": 8,
+    "runs": 10,
+    "median_ns_per_op": 27.11,
+    "min_ns_per_op": 26.19,
+    "max_ns_per_op": 27.98,
+    "million_ops_per_sec": 36.88675765400222
+  },
+  {
+    "store": "sharded",
+    "scenario": "many-keys",
+    "cpus": 10,
+    "runs": 10,
+    "median_ns_per_op": 26.845,
+    "min_ns_per_op": 26.53,
+    "max_ns_per_op": 27.8,
+    "million_ops_per_sec": 37.250884708511826
+  },
+  {
+    "store": "syncmap",
+    "scenario": "many-keys",
+    "cpus": 1,
+    "runs": 10,
+    "median_ns_per_op": 100.6,
+    "min_ns_per_op": 99.14,
+    "max_ns_per_op": 105.5,
+    "million_ops_per_sec": 9.940357852882704
+  },
+  {
+    "store": "syncmap",
+    "scenario": "many-keys",
+    "cpus": 2,
+    "runs": 10,
+    "median_ns_per_op": 56.150000000000006,
+    "min_ns_per_op": 53.14,
+    "max_ns_per_op": 57.62,
+    "million_ops_per_sec": 17.809439002671414
+  },
+  {
+    "store": "syncmap",
+    "scenario": "many-keys",
+    "cpus": 4,
+    "runs": 10,
+    "median_ns_per_op": 35.66,
+    "min_ns_per_op": 35.23,
+    "max_ns_per_op": 37.19,
+    "million_ops_per_sec": 28.042624789680318
+  },
+  {
+    "store": "syncmap",
+    "scenario": "many-keys",
+    "cpus": 8,
+    "runs": 10,
+    "median_ns_per_op": 29.88,
+    "min_ns_per_op": 29.24,
+    "max_ns_per_op": 32.26,
+    "million_ops_per_sec": 33.46720214190094
+  },
+  {
+    "store": "syncmap",
+    "scenario": "many-keys",
+    "cpus": 10,
+    "runs": 10,
+    "median_ns_per_op": 30.675,
+    "min_ns_per_op": 28.18,
+    "max_ns_per_op": 32.56,
+    "million_ops_per_sec": 32.59983700081499
+  },
+  {
+    "store": "global",
+    "scenario": "new-keys",
+    "cpus": 1,
+    "runs": 10,
+    "median_ns_per_op": 189.3,
+    "min_ns_per_op": 184.4,
+    "max_ns_per_op": 205.1,
+    "million_ops_per_sec": 5.2826201796090855
+  },
+  {
+    "store": "global",
+    "scenario": "new-keys",
+    "cpus": 2,
+    "runs": 10,
+    "median_ns_per_op": 240.5,
+    "min_ns_per_op": 234.6,
+    "max_ns_per_op": 246.2,
+    "million_ops_per_sec": 4.158004158004158
+  },
+  {
+    "store": "global",
+    "scenario": "new-keys",
+    "cpus": 4,
+    "runs": 10,
+    "median_ns_per_op": 291.35,
+    "min_ns_per_op": 281.6,
+    "max_ns_per_op": 298.9,
+    "million_ops_per_sec": 3.432297923459756
+  },
+  {
+    "store": "global",
+    "scenario": "new-keys",
+    "cpus": 8,
+    "runs": 10,
+    "median_ns_per_op": 362,
+    "min_ns_per_op": 328.1,
+    "max_ns_per_op": 382.1,
+    "million_ops_per_sec": 2.7624309392265194
+  },
+  {
+    "store": "global",
+    "scenario": "new-keys",
+    "cpus": 10,
+    "runs": 10,
+    "median_ns_per_op": 380.65,
+    "min_ns_per_op": 375.8,
+    "max_ns_per_op": 396.5,
+    "million_ops_per_sec": 2.6270852489163277
+  },
+  {
+    "store": "sharded",
+    "scenario": "new-keys",
+    "cpus": 1,
+    "runs": 10,
+    "median_ns_per_op": 209.1,
+    "min_ns_per_op": 196.1,
+    "max_ns_per_op": 222.3,
+    "million_ops_per_sec": 4.782400765184122
+  },
+  {
+    "store": "sharded",
+    "scenario": "new-keys",
+    "cpus": 2,
+    "runs": 10,
+    "median_ns_per_op": 143.05,
+    "min_ns_per_op": 140.7,
+    "max_ns_per_op": 151.5,
+    "million_ops_per_sec": 6.990562740300594
+  },
+  {
+    "store": "sharded",
+    "scenario": "new-keys",
+    "cpus": 4,
+    "runs": 10,
+    "median_ns_per_op": 106.55,
+    "min_ns_per_op": 99.82,
+    "max_ns_per_op": 131,
+    "million_ops_per_sec": 9.38526513374003
+  },
+  {
+    "store": "sharded",
+    "scenario": "new-keys",
+    "cpus": 8,
+    "runs": 10,
+    "median_ns_per_op": 104.45,
+    "min_ns_per_op": 102.8,
+    "max_ns_per_op": 107.9,
+    "million_ops_per_sec": 9.573958831977022
+  },
+  {
+    "store": "sharded",
+    "scenario": "new-keys",
+    "cpus": 10,
+    "runs": 10,
+    "median_ns_per_op": 106.7,
+    "min_ns_per_op": 99.84,
+    "max_ns_per_op": 119.2,
+    "million_ops_per_sec": 9.37207122774133
+  },
+  {
+    "store": "syncmap",
+    "scenario": "new-keys",
+    "cpus": 1,
+    "runs": 10,
+    "median_ns_per_op": 263.65,
+    "min_ns_per_op": 259.9,
+    "max_ns_per_op": 386,
+    "million_ops_per_sec": 3.7929072634174097
+  },
+  {
+    "store": "syncmap",
+    "scenario": "new-keys",
+    "cpus": 2,
+    "runs": 10,
+    "median_ns_per_op": 151.45,
+    "min_ns_per_op": 132.8,
+    "max_ns_per_op": 171.2,
+    "million_ops_per_sec": 6.602839220864972
+  },
+  {
+    "store": "syncmap",
+    "scenario": "new-keys",
+    "cpus": 4,
+    "runs": 10,
+    "median_ns_per_op": 88.89,
+    "min_ns_per_op": 77.25,
+    "max_ns_per_op": 93.87,
+    "million_ops_per_sec": 11.24985937675779
+  },
+  {
+    "store": "syncmap",
+    "scenario": "new-keys",
+    "cpus": 8,
+    "runs": 10,
+    "median_ns_per_op": 60.025,
+    "min_ns_per_op": 58.11,
+    "max_ns_per_op": 65.25,
+    "million_ops_per_sec": 16.65972511453561
+  },
+  {
+    "store": "syncmap",
+    "scenario": "new-keys",
+    "cpus": 10,
+    "runs": 10,
+    "median_ns_per_op": 53.275,
+    "min_ns_per_op": 48.7,
+    "max_ns_per_op": 75.75,
+    "million_ops_per_sec": 18.77053026748006
+  }
+]

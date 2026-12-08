@@ -8,10 +8,10 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"sync"
 	"time"
 
 	"github.com/asifrahman2003/floodGate/internal/clock"
+	"github.com/asifrahman2003/floodGate/internal/store"
 )
 
 // SlidingWindowConfig allows Limit requests per Window for each key.
@@ -19,6 +19,7 @@ import (
 type SlidingWindowConfig struct {
 	Limit  int
 	Window time.Duration
+	Store  store.Options // where per-key state lives; zero value is sharded
 }
 
 func (c SlidingWindowConfig) validate() error {
@@ -62,10 +63,7 @@ type SlidingWindow struct {
 	clock  clock.Clock
 	limit  int64
 	length int64 // Window in nanoseconds
-
-	// One lock over one map for now; M2 replaces this with pluggable stores.
-	mu      sync.Mutex
-	windows map[string]*window
+	store  store.Store[window]
 }
 
 // NewSlidingWindow returns a sliding-window limiter, or an error wrapping
@@ -74,11 +72,15 @@ func NewSlidingWindow(cfg SlidingWindowConfig, clk clock.Clock) (*SlidingWindow,
 	if err := cfg.validate(); err != nil {
 		return nil, err
 	}
+	st, err := store.New[window](cfg.Store)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrInvalidConfig, err)
+	}
 	return &SlidingWindow{
-		clock:   clk,
-		limit:   int64(cfg.Limit),
-		length:  int64(cfg.Window),
-		windows: make(map[string]*window),
+		clock:  clk,
+		limit:  int64(cfg.Limit),
+		length: int64(cfg.Window),
+		store:  st,
 	}, nil
 }
 
@@ -90,13 +92,12 @@ func (sw *SlidingWindow) Allow(_ context.Context, key string) (Decision, error) 
 	nowNs := sw.clock.Now().UnixNano()
 	index := floorDiv(nowNs, sw.length)
 
-	sw.mu.Lock()
-	defer sw.mu.Unlock()
+	h := sw.store.Lock(key, nowNs)
+	defer h.Unlock()
 
-	w, ok := sw.windows[key]
-	if !ok {
-		w = &window{index: index}
-		sw.windows[key] = w
+	w := h.State
+	if h.Fresh {
+		w.index = index
 	}
 
 	switch {
@@ -165,6 +166,16 @@ func (sw *SlidingWindow) untilEmpty(w *window, elapsed int64) int64 {
 	}
 	return sw.length - elapsed
 }
+
+// Cleanup removes keys idle for two whole windows, and returns how many it
+// removed. By then both counts would have rolled to zero anyway, so a
+// removed key comes back exactly as it would have been.
+func (sw *SlidingWindow) Cleanup() int {
+	return sw.store.Sweep(sw.clock.Now().UnixNano() - 2*sw.length)
+}
+
+// Len returns how many keys the limiter is tracking.
+func (sw *SlidingWindow) Len() int { return sw.store.Len() }
 
 // floorDiv divides rounding toward negative infinity, so times before 1970
 // still land in the right window. Go's / rounds toward zero.

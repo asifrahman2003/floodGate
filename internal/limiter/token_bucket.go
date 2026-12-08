@@ -8,10 +8,10 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"sync"
 	"time"
 
 	"github.com/asifrahman2003/floodGate/internal/clock"
+	"github.com/asifrahman2003/floodGate/internal/store"
 )
 
 // TokenBucketConfig describes one token bucket per key: it holds at most
@@ -21,6 +21,7 @@ type TokenBucketConfig struct {
 	Rate   int
 	Period time.Duration
 	Burst  int
+	Store  store.Options // where per-key state lives; zero value is sharded
 }
 
 func (c TokenBucketConfig) validate() error {
@@ -46,8 +47,8 @@ func (c TokenBucketConfig) validate() error {
 // Rate units. After one Period that is Rate*Period units, which is exactly
 // Rate tokens. A full bucket holds Burst*Period units.
 type bucket struct {
-	level int64     // tokens held, in units
-	last  time.Time // when level was last brought up to date
+	level int64 // tokens held, in units
+	last  int64 // unix nanoseconds when level was last brought up to date
 }
 
 // TokenBucket is a Limiter that allows short bursts up to Burst, then
@@ -58,11 +59,8 @@ type TokenBucket struct {
 	unit     int64 // units in one token
 	capacity int64 // units in a full bucket
 	burst    int
-
-	// One lock over one map for now. M2 replaces this with pluggable stores
-	// (global lock, sharded, sync.Map) and evicts idle keys.
-	mu      sync.Mutex
-	buckets map[string]*bucket
+	idleTTL  int64 // nanoseconds idle after which any bucket is full again
+	store    store.Store[bucket]
 }
 
 // NewTokenBucket returns a token-bucket limiter, or an error wrapping
@@ -71,30 +69,35 @@ func NewTokenBucket(cfg TokenBucketConfig, clk clock.Clock) (*TokenBucket, error
 	if err := cfg.validate(); err != nil {
 		return nil, err
 	}
+	st, err := store.New[bucket](cfg.Store)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrInvalidConfig, err)
+	}
 	unit := int64(cfg.Period)
+	capacity := int64(cfg.Burst) * unit
 	return &TokenBucket{
 		clock:    clk,
 		rate:     int64(cfg.Rate),
 		unit:     unit,
-		capacity: int64(cfg.Burst) * unit,
+		capacity: capacity,
 		burst:    cfg.Burst,
-		buckets:  make(map[string]*bucket),
+		idleTTL:  ceilDiv(capacity, int64(cfg.Rate)),
+		store:    st,
 	}, nil
 }
 
 // Allow spends one token from key's bucket if it has one. It never returns an
 // error; the error is part of the Limiter interface for the Redis store.
 func (tb *TokenBucket) Allow(_ context.Context, key string) (Decision, error) {
-	now := tb.clock.Now()
+	now := tb.clock.Now().UnixNano()
 
-	tb.mu.Lock()
-	defer tb.mu.Unlock()
+	h := tb.store.Lock(key, now)
+	defer h.Unlock()
 
-	b, ok := tb.buckets[key]
-	if !ok {
+	b := h.State
+	if h.Fresh {
 		// A caller seen for the first time starts with a full bucket.
-		b = &bucket{level: tb.capacity, last: now}
-		tb.buckets[key] = b
+		*b = bucket{level: tb.capacity, last: now}
 	}
 	tb.refill(b, now)
 
@@ -111,8 +114,8 @@ func (tb *TokenBucket) Allow(_ context.Context, key string) (Decision, error) {
 }
 
 // refill adds the tokens earned since b.last, capped at a full bucket.
-func (tb *TokenBucket) refill(b *bucket, now time.Time) {
-	elapsed := int64(now.Sub(b.last))
+func (tb *TokenBucket) refill(b *bucket, now int64) {
+	elapsed := now - b.last
 	if elapsed <= 0 {
 		// The clock stood still or went backwards. Keep b.last where it is,
 		// so time that was already paid out is not paid out twice when the
@@ -130,3 +133,13 @@ func (tb *TokenBucket) refill(b *bucket, now time.Time) {
 	}
 	b.level += elapsed * tb.rate
 }
+
+// Cleanup removes keys idle long enough that their bucket is full again, and
+// returns how many it removed. A removed key comes back as a full bucket, so
+// eviction never changes a decision.
+func (tb *TokenBucket) Cleanup() int {
+	return tb.store.Sweep(tb.clock.Now().UnixNano() - tb.idleTTL)
+}
+
+// Len returns how many keys the limiter is tracking.
+func (tb *TokenBucket) Len() int { return tb.store.Len() }

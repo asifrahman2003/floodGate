@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1484 464" width="1484" height="464" font-family="system-ui, -apple-system, Segoe UI, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Rate-limiter throughput against cores, per store</title>
+<desc id="d">Million Allow calls per second, median of repeated runs, for the global-lock, sharded and sync.Map stores. Panels: every request for one key; requests spread over 100,000 existing keys; every request from a new key. The same numbers are in the table beside this chart.</desc>
+<style>
+  .bg{fill:#ffffff} .t1{fill:#191919} .t2{fill:#666666} .grid{stroke:#e6e6e6} .axis{stroke:#bdbdbd}
+  .ring{stroke:#ffffff} .s1{stroke:#257de0} .s2{stroke:#f47230} .s3{stroke:#00b894}
+  .f1{fill:#257de0} .f2{fill:#f47230} .f3{fill:#00b894} .line{fill:none}
+  .band{fill:#f4f4f4}
+  @media (prefers-color-scheme: dark){
+    .bg{fill:#191919} .t1{fill:#efefef} .t2{fill:#9c9c9c} .grid{stroke:#2e2e2e} .axis{stroke:#555555}
+    .ring{stroke:#191919} .s1{stroke:#338ced} .s2{stroke:#e76624} .s3{stroke:#00a888}
+    .f1{fill:#338ced} .f2{fill:#e76624} .f3{fill:#00a888}
+    .band{fill:#222222}
+  }
+  text{font-size:13px} .h{font-size:16px;font-weight:600} .ph{font-size:14px;font-weight:600} .small{font-size:12px}
+</style>
+<rect class="bg" width="1484" height="464"/>
+<text class="t1 h" x="56" y="26">Throughput as cores are added (higher is better)</text>
+<line class="s1" x1="56" y1="50" x2="76" y2="50" stroke-width="2"/><circle class="f1" cx="66" cy="50" r="4"/><text class="t1" x="82" y="54">Global lock</text>
+<line class="s2" x1="188" y1="50" x2="208" y2="50" stroke-width="2"/><circle class="f2" cx="198" cy="50" r="4"/><text class="t1" x="214" y="54">Sharded (64)</text>
+<line class="s3" x1="328" y1="50" x2="348" y2="50" stroke-width="2"/><circle class="f3" cx="338" cy="50" r="4"/><text class="t1" x="354" y="54">sync.Map</text>
+<text class="t1 ph" x="56" y="78">One hot key</text>
+<rect class="band" x="188.2" y="92" width="207.8" height="300"/><text class="t2 small" x="194.2" y="108">uses efficiency cores</text>
+<line class="grid" x1="56" y1="392.0" x2="396" y2="392.0" stroke-width="1"/><text class="t2 small" x="48" y="396.0" text-anchor="end">0</text>
+<line class="grid" x1="56" y1="342.0" x2="396" y2="342.0" stroke-width="1"/><text class="t2 small" x="48" y="346.0" text-anchor="end">5</text>
+<line class="grid" x1="56" y1="292.0" x2="396" y2="292.0" stroke-width="1"/><text class="t2 small" x="48" y="296.0" text-anchor="end">10</text>
+<line class="grid" x1="56" y1="242.0" x2="396" y2="242.0" stroke-width="1"/><text class="t2 small" x="48" y="246.0" text-anchor="end">15</text>
+<line class="grid" x1="56" y1="192.0" x2="396" y2="192.0" stroke-width="1"/><text class="t2 small" x="48" y="196.0" text-anchor="end">20</text>
+<line class="grid" x1="56" y1="142.0" x2="396" y2="142.0" stroke-width="1"/><text class="t2 small" x="48" y="146.0" text-anchor="end">25</text>
+<line class="grid" x1="56" y1="92.0" x2="396" y2="92.0" stroke-width="1"/><text class="t2 small" x="48" y="96.0" text-anchor="end">30</text>
+<line class="axis" x1="56" y1="392" x2="396" y2="392" stroke-width="1"/>
+<text class="t2 small" x="56.0" y="410" text-anchor="middle">1</text><text class="t2 small" x="93.8" y="410" text-anchor="middle">2</text><text class="t2 small" x="169.3" y="410" text-anchor="middle">4</text><text class="t2 small" x="320.4" y="410" text-anchor="middle">8</text><text class="t2 small" x="396.0" y="410" text-anchor="middle">10</text><text class="t2 small" x="226" y="430" text-anchor="middle">cores (GOMAXPROCS)</text>
+<text class="t2 small" transform="translate(16 242) rotate(-90)" text-anchor="middle">million requests/sec</text>
+<polyline class="s1 line" points="56.0,125.0 93.8,320.4 169.3,332.5 320.4,324.3 396.0,325.7" stroke-width="2" stroke-linejoin="round"/>
+<circle class="f1 ring" cx="56.0" cy="125.0" r="4" stroke-width="2"/><circle class="f1 ring" cx="93.8" cy="320.4" r="4" stroke-width="2"/><circle class="f1 ring" cx="169.3" cy="332.5" r="4" stroke-width="2"/><circle class="f1 ring" cx="320.4" cy="324.3" r="4" stroke-width="2"/><circle class="f1 ring" cx="396.0" cy="325.7" r="4" stroke-width="2"/>
+<polyline class="s2 line" points="56.0,145.5 93.8,317.2 169.3,330.6 320.4,331.5 396.0,332.1" stroke-width="2" stroke-linejoin="round"/>
+<circle class="f2 ring" cx="56.0" cy="145.5" r="4" stroke-width="2"/><circle class="f2 ring" cx="93.8" cy="317.2" r="4" stroke-width="2"/><circle class="f2 ring" cx="169.3" cy="330.6" r="4" stroke-width="2"/><circle class="f2 ring" cx="320.4" cy="331.5" r="4" stroke-width="2"/><circle class="f2 ring" cx="396.0" cy="332.1" r="4" stroke-width="2"/>
+<polyline class="s3 line" points="56.0,148.0 93.8,293.4 169.3,317.0 320.4,316.8 396.0,323.0" stroke-width="2" stroke-linejoin="round"/>
+<circle class="f3 ring" cx="56.0" cy="148.0" r="4" stroke-width="2"/><circle class="f3 ring" cx="93.8" cy="293.4" r="4" stroke-width="2"/><circle class="f3 ring" cx="169.3" cy="317.0" r="4" stroke-width="2"/><circle class="f3 ring" cx="320.4" cy="316.8" r="4" stroke-width="2"/><circle class="f3 ring" cx="396.0" cy="323.0" r="4" stroke-width="2"/>
+<text class="t1 small" x="406" y="327.0">sync.Map 6.9</text>
+<text class="t1 small" x="406" y="343.0">global 6.6</text>
+<text class="t1 small" x="406" y="359.0">sharded 6.0</text>
+<text class="t1 ph" x="548" y="78">100,000 known keys</text>
+<rect class="band" x="680.2" y="92" width="207.8" height="300"/><text class="t2 small" x="686.2" y="108">uses efficiency cores</text>
+<line class="grid" x1="548" y1="392.0" x2="888" y2="392.0" stroke-width="1"/><text class="t2 small" x="540" y="396.0" text-anchor="end">0</text>
+<line class="grid" x1="548" y1="317.0" x2="888" y2="317.0" stroke-width="1"/><text class="t2 small" x="540" y="321.0" text-anchor="end">10</text>
+<line class="grid" x1="548" y1="242.0" x2="888" y2="242.0" stroke-width="1"/><text class="t2 small" x="540" y="246.0" text-anchor="end">20</text>
+<line class="grid" x1="548" y1="167.0" x2="888" y2="167.0" stroke-width="1"/><text class="t2 small" x="540" y="171.0" text-anchor="end">30</text>
+<line class="grid" x1="548" y1="92.0" x2="888" y2="92.0" stroke-width="1"/><text class="t2 small" x="540" y="96.0" text-anchor="end">40</text>
+<line class="axis" x1="548" y1="392" x2="888" y2="392" stroke-width="1"/>
+<text class="t2 small" x="548.0" y="410" text-anchor="middle">1</text><text class="t2 small" x="585.8" y="410" text-anchor="middle">2</text><text class="t2 small" x="661.3" y="410" text-anchor="middle">4</text><text class="t2 small" x="812.4" y="410" text-anchor="middle">8</text><text class="t2 small" x="888.0" y="410" text-anchor="middle">10</text><text class="t2 small" x="718" y="430" text-anchor="middle">cores (GOMAXPROCS)</text>
+<polyline class="s1 line" points="548.0,267.4 585.8,325.2 661.3,341.5 812.4,350.3 888.0,354.3" stroke-width="2" stroke-linejoin="round"/>
+<circle class="f1 ring" cx="548.0" cy="267.4" r="4" stroke-width="2"/><circle class="f1 ring" cx="585.8" cy="325.2" r="4" stroke-width="2"/><circle class="f1 ring" cx="661.3" cy="341.5" r="4" stroke-width="2"/><circle class="f1 ring" cx="812.4" cy="350.3" r="4" stroke-width="2"/><circle class="f1 ring" cx="888.0" cy="354.3" r="4" stroke-width="2"/>
+<polyline class="s2 line" points="548.0,282.6 585.8,219.8 661.3,127.9 812.4,115.3 888.0,112.6" stroke-width="2" stroke-linejoin="round"/>
+<circle class="f2 ring" cx="548.0" cy="282.6" r="4" stroke-width="2"/><circle class="f2 ring" cx="585.8" cy="219.8" r="4" stroke-width="2"/><circle class="f2 ring" cx="661.3" cy="127.9" r="4" stroke-width="2"/><circle class="f2 ring" cx="812.4" cy="115.3" r="4" stroke-width="2"/><circle class="f2 ring" cx="888.0" cy="112.6" r="4" stroke-width="2"/>
+<polyline class="s3 line" points="548.0,317.4 585.8,258.4 661.3,181.7 812.4,141.0 888.0,147.5" stroke-width="2" stroke-linejoin="round"/>
+<circle class="f3 ring" cx="548.0" cy="317.4" r="4" stroke-width="2"/><circle class="f3 ring" cx="585.8" cy="258.4" r="4" stroke-width="2"/><circle class="f3 ring" cx="661.3" cy="181.7" r="4" stroke-width="2"/><circle class="f3 ring" cx="812.4" cy="141.0" r="4" stroke-width="2"/><circle class="f3 ring" cx="888.0" cy="147.5" r="4" stroke-width="2"/>
+<text class="t1 small" x="898" y="116.6">sharded 37.3</text>
+<text class="t1 small" x="898" y="151.5">sync.Map 32.6</text>
+<text class="t1 small" x="898" y="358.3">global 5.0</text>
+<text class="t1 ph" x="1040" y="78">A new key every request</text>
+<rect class="band" x="1172.2" y="92" width="207.8" height="300"/><text class="t2 small" x="1178.2" y="108">uses efficiency cores</text>
+<line class="grid" x1="1040" y1="392.0" x2="1380" y2="392.0" stroke-width="1"/><text class="t2 small" x="1032" y="396.0" text-anchor="end">0</text>
+<line class="grid" x1="1040" y1="317.0" x2="1380" y2="317.0" stroke-width="1"/><text class="t2 small" x="1032" y="321.0" text-anchor="end">5</text>
+<line class="grid" x1="1040" y1="242.0" x2="1380" y2="242.0" stroke-width="1"/><text class="t2 small" x="1032" y="246.0" text-anchor="end">10</text>
+<line class="grid" x1="1040" y1="167.0" x2="1380" y2="167.0" stroke-width="1"/><text class="t2 small" x="1032" y="171.0" text-anchor="end">15</text>
+<line class="grid" x1="1040" y1="92.0" x2="1380" y2="92.0" stroke-width="1"/><text class="t2 small" x="1032" y="96.0" text-anchor="end">20</text>
+<line class="axis" x1="1040" y1="392" x2="1380" y2="392" stroke-width="1"/>
+<text class="t2 small" x="1040.0" y="410" text-anchor="middle">1</text><text class="t2 small" x="1077.8" y="410" text-anchor="middle">2</text><text class="t2 small" x="1153.3" y="410" text-anchor="middle">4</text><text class="t2 small" x="1304.4" y="410" text-anchor="middle">8</text><text class="t2 small" x="1380.0" y="410" text-anchor="middle">10</text><text class="t2 small" x="1210" y="430" text-anchor="middle">cores (GOMAXPROCS)</text>
+<polyline class="s1 line" points="1040.0,312.8 1077.8,329.6 1153.3,340.5 1304.4,350.6 1380.0,352.6" stroke-width="2" stroke-linejoin="round"/>
+<circle class="f1 ring" cx="1040.0" cy="312.8" r="4" stroke-width="2"/><circle class="f1 ring" cx="1077.8" cy="329.6" r="4" stroke-width="2"/><circle class="f1 ring" cx="1153.3" cy="340.5" r="4" stroke-width="2"/><circle class="f1 ring" cx="1304.4" cy="350.6" r="4" stroke-width="2"/><circle class="f1 ring" cx="1380.0" cy="352.6" r="4" stroke-width="2"/>
+<polyline class="s2 line" points="1040.0,320.3 1077.8,287.1 1153.3,251.2 1304.4,248.4 1380.0,251.4" stroke-width="2" stroke-linejoin="round"/>
+<circle class="f2 ring" cx="1040.0" cy="320.3" r="4" stroke-width="2"/><circle class="f2 ring" cx="1077.8" cy="287.1" r="4" stroke-width="2"/><circle class="f2 ring" cx="1153.3" cy="251.2" r="4" stroke-width="2"/><circle class="f2 ring" cx="1304.4" cy="248.4" r="4" stroke-width="2"/><circle class="f2 ring" cx="1380.0" cy="251.4" r="4" stroke-width="2"/>
+<polyline class="s3 line" points="1040.0,335.1 1077.8,293.0 1153.3,223.3 1304.4,142.1 1380.0,110.4" stroke-width="2" stroke-linejoin="round"/>
+<circle class="f3 ring" cx="1040.0" cy="335.1" r="4" stroke-width="2"/><circle class="f3 ring" cx="1077.8" cy="293.0" r="4" stroke-width="2"/><circle class="f3 ring" cx="1153.3" cy="223.3" r="4" stroke-width="2"/><circle class="f3 ring" cx="1304.4" cy="142.1" r="4" stroke-width="2"/><circle class="f3 ring" cx="1380.0" cy="110.4" r="4" stroke-width="2"/>
+<text class="t1 small" x="1390" y="114.4">sync.Map 18.8</text>
+<text class="t1 small" x="1390" y="255.4">sharded 9.4</text>
+<text class="t1 small" x="1390" y="356.6">global 2.6</text>
+<text class="t2 small" x="56" y="454">Apple M5, 4P+6E cores, go1.27.4, median of 10 runs per point</text>
+</svg>

@@ -31,7 +31,8 @@ type Config struct {
 	// Upstream is the API behind the gateway, such as
 	// "http://127.0.0.1:8000". ${VAR} is expanded.
 	Upstream string `yaml:"upstream"`
-	// Store is where limiter state lives: global, sharded or syncmap.
+	// Store is where limiter state lives: global, sharded or syncmap (in
+	// this process), or redis (shared by every gateway using that Redis).
 	Store store.Kind `yaml:"store"`
 	// OnLimiterError is what to do when a limit cannot be checked: "allow"
 	// (fail open) or "deny" (fail closed, with a 503).
@@ -44,6 +45,7 @@ type Config struct {
 	ClientIP ClientIP `yaml:"client_ip"`
 	CORS     CORS     `yaml:"cors"`
 	Metrics  Metrics  `yaml:"metrics"`
+	Redis    Redis    `yaml:"redis"`
 	Timeouts Timeouts `yaml:"timeouts"`
 	Rules    []Rule   `yaml:"rules"`
 
@@ -86,6 +88,25 @@ type Metrics struct {
 	// that variable is set, /metrics needs "Authorization: Bearer <token>".
 	// Without a token, /metrics answers only connections from loopback.
 	TokenEnv string `yaml:"token_env"`
+}
+
+// StoreRedis keeps limits in Redis instead of in memory.
+const StoreRedis store.Kind = "redis"
+
+// Redis configures store: redis.
+type Redis struct {
+	// URLEnv names the environment variable holding the Redis URL, such
+	// as redis://:password@host:6379/0. The URL can contain a password, so
+	// it never goes in this file.
+	URLEnv string `yaml:"url_env"`
+	// Timeout bounds every Redis call. Past it the check fails and
+	// on_limiter_error decides, so a slow Redis cannot stall all traffic.
+	Timeout time.Duration `yaml:"timeout"`
+	// KeyPrefix starts every key, before the rule name.
+	KeyPrefix string `yaml:"key_prefix"`
+
+	// URL is the value of URLEnv. Filled in by Load.
+	URL string `yaml:"-"`
 }
 
 // Timeouts bound how long connections and requests can take.
@@ -194,6 +215,12 @@ func (c *Config) applyDefaults() {
 	if c.CleanupInterval == 0 {
 		c.CleanupInterval = time.Minute
 	}
+	if c.Store == StoreRedis {
+		if c.Redis.Timeout == 0 {
+			c.Redis.Timeout = 50 * time.Millisecond
+		}
+		setDefault(&c.Redis.KeyPrefix, "floodgate:")
+	}
 	if c.ClientIP.IPv6Prefix == 0 {
 		c.ClientIP.IPv6Prefix = 64
 	}
@@ -264,8 +291,22 @@ func (c *Config) validate() error {
 	} else {
 		c.UpstreamURL = u
 	}
-	if _, err := store.New[struct{}](store.Options{Kind: c.Store}); err != nil {
-		add("store: %v", err)
+	if c.Store == StoreRedis {
+		switch {
+		case c.Redis.URLEnv == "":
+			add("store is redis, so redis.url_env must name the variable holding the Redis URL")
+		case !envNameRE.MatchString(c.Redis.URLEnv):
+			add("redis.url_env %q is not an environment variable name", c.Redis.URLEnv)
+		default:
+			if c.Redis.URL = os.Getenv(c.Redis.URLEnv); c.Redis.URL == "" {
+				add("store is redis, but the environment variable %s is not set", c.Redis.URLEnv)
+			}
+		}
+		if c.Redis.Timeout < 0 {
+			add("redis.timeout must be positive")
+		}
+	} else if _, err := store.New[struct{}](store.Options{Kind: c.Store}); err != nil {
+		add("store: %v (or redis)", err)
 	}
 	if c.OnLimiterError != "allow" && c.OnLimiterError != "deny" {
 		add("on_limiter_error must be allow or deny, got %q", c.OnLimiterError)
@@ -334,6 +375,9 @@ func (c *Config) validate() error {
 		}
 		seen[r.Name] = true
 		errs = append(errs, r.validate(where)...)
+		if c.Store == StoreRedis && r.Algorithm == SlidingWindow {
+			add("%s: store redis supports token_bucket only", where)
+		}
 	}
 	return errors.Join(errs...)
 }

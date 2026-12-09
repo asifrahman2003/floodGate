@@ -107,7 +107,13 @@ rules:
 		{"no upstream", "rules: [{name: a, exempt: true}]", "upstream is required"},
 		{"upstream not http", strings.Replace(good, "http://127.0.0.1:9000", "ftp://x", 1), "must be an http"},
 		{"listen without port", "listen: \":\"\n" + good, "needs a port"},
-		{"unknown store", "store: redis\n" + good, "unknown kind"},
+		{"unknown store", "store: memcached\n" + good, "unknown kind"},
+		{"redis without url_env", "store: redis\n" + good, "redis.url_env must name"},
+		{"redis url_env not a name", "store: redis\nredis: {url_env: \"my url\"}\n" + good, "not an environment variable name"},
+		{"redis url_env unset", "store: redis\nredis: {url_env: FLOODGATE_TEST_UNSET_VAR}\n" + good, "is not set"},
+		{"redis negative timeout", "store: redis\nredis: {url_env: FLOODGATE_TEST_REDIS_URL, timeout: -1s}\n" + good, "redis.timeout"},
+		{"redis with sliding window", "store: redis\nredis: {url_env: FLOODGATE_TEST_REDIS_URL}\n" +
+			strings.Replace(strings.Replace(good, "token_bucket", "sliding_window", 1), "    burst: 5\n", "", 1), "token_bucket only"},
 		{"bad on_limiter_error", "on_limiter_error: maybe\n" + good, "allow or deny"},
 		{"bad log level", "log_level: loud\n" + good, "log_level"},
 		{"header without proxies", "client_ip: {trusted_header: CF-Connecting-IP}\n" + good, "trusted_proxies must list"},
@@ -132,6 +138,7 @@ rules:
 		{"window with burst", strings.Replace(good, "token_bucket", "sliding_window", 1), "does not use burst"},
 		{"unknown algorithm", strings.Replace(good, "token_bucket", "leaky_bucket", 1), "algorithm must be"},
 	}
+	t.Setenv("FLOODGATE_TEST_REDIS_URL", "redis://127.0.0.1:6379/0")
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			_, err := Parse(strings.NewReader(c.yaml), Overrides{})
@@ -139,6 +146,25 @@ rules:
 				t.Fatalf("error = %v, want it to mention %q", err, c.wantErr)
 			}
 		})
+	}
+}
+
+func TestRedisSettings(t *testing.T) {
+	t.Setenv("TEST_REDIS_URL", "redis://:secret@redis.internal:6379/2")
+	cfg, err := Parse(strings.NewReader(`
+upstream: http://127.0.0.1:9000
+store: redis
+redis: { url_env: TEST_REDIS_URL }
+rules: [{name: all, algorithm: token_bucket, limit: 10, per: 1s, burst: 5}]
+`), Overrides{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Redis.URL != "redis://:secret@redis.internal:6379/2" {
+		t.Errorf("URL = %q, want the value of TEST_REDIS_URL", cfg.Redis.URL)
+	}
+	if cfg.Redis.Timeout != 50*time.Millisecond || cfg.Redis.KeyPrefix != "floodgate:" {
+		t.Errorf("defaults not applied: %+v", cfg.Redis)
 	}
 }
 

@@ -22,6 +22,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/redis/go-redis/v9"
+
 	"github.com/asifrahman2003/floodGate/internal/clock"
 	"github.com/asifrahman2003/floodGate/internal/config"
 	"github.com/asifrahman2003/floodGate/internal/limiter"
@@ -46,16 +48,28 @@ type Gateway struct {
 	denyOnError bool
 	metricsAuth string // bearer token for /metrics; empty means loopback only
 	cleanup     time.Duration
+	redis       *redis.Client // nil unless store is redis
 }
 
 // New builds a gateway from a validated config. clk is the limiters' clock;
 // pass clock.Real{} outside tests.
 func New(cfg *config.Config, clk clock.Clock, m *metrics.Metrics, log *slog.Logger) (*Gateway, error) {
-	rules, err := buildRules(cfg, clk)
+	var rdb *redis.Client
+	if cfg.Store == config.StoreRedis {
+		var err error
+		if rdb, err = newRedisClient(cfg.Redis, log); err != nil {
+			return nil, err
+		}
+	}
+	rules, err := buildRules(cfg, clk, rdb)
 	if err != nil {
+		if rdb != nil {
+			_ = rdb.Close()
+		}
 		return nil, err
 	}
 	g := &Gateway{
+		redis:       rdb,
 		rules:       rules,
 		ip:          newIPResolver(cfg.ClientIP),
 		metrics:     m,
@@ -83,6 +97,44 @@ func New(cfg *config.Config, clk clock.Clock, m *metrics.Metrics, log *slog.Logg
 			"last_rule", rules[len(rules)-1].name)
 	}
 	return g, nil
+}
+
+// newRedisClient connects to Redis for store: redis. Every call is bounded
+// by the configured timeout and never retried: a retry would double the
+// worst-case wait, and when Redis is struggling, failing fast and letting
+// on_limiter_error decide is better than piling on.
+func newRedisClient(c config.Redis, log *slog.Logger) (*redis.Client, error) {
+	opts, err := redis.ParseURL(c.URL)
+	if err != nil {
+		// The URL may hold a password, so the error names the variable only.
+		return nil, fmt.Errorf("the Redis URL in %s is not valid", c.URLEnv)
+	}
+	opts.DialTimeout = c.Timeout
+	opts.ReadTimeout = c.Timeout
+	opts.WriteTimeout = c.Timeout
+	opts.PoolTimeout = c.Timeout
+	// Without this, go-redis ignores the per-call context deadline while
+	// waiting on the socket.
+	opts.ContextTimeoutEnabled = true
+	opts.MaxRetries = -1
+	rdb := redis.NewClient(opts)
+
+	// A Redis that is down at startup is not fatal: the gateway runs, and
+	// on_limiter_error applies until Redis is back.
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if err := rdb.Ping(ctx).Err(); err != nil {
+		log.Warn("Redis is not reachable at startup; on_limiter_error applies until it is", "err", err)
+	}
+	return rdb, nil
+}
+
+// Close releases the gateway's connections to Redis, if any.
+func (g *Gateway) Close() error {
+	if g.redis != nil {
+		return g.redis.Close()
+	}
+	return nil
 }
 
 // RunCleanup evicts idle callers from every rule's limiter until ctx ends.

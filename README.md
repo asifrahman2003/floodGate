@@ -4,8 +4,8 @@ A rate-limiting reverse proxy in Go. It counts requests per caller and turns
 away callers who go too fast, using a token bucket or a sliding-window counter.
 
 Work in progress. Done so far: both algorithms (M1), the in-memory stores
-with their benchmarks (M2), and the HTTP gateway (M3). Redis mode, load tests
-and the PropSight deployment come next.
+with their benchmarks (M2), the HTTP gateway (M3) and Redis mode (M4). Load
+tests and the PropSight deployment come next.
 
 ## Quick start
 
@@ -49,10 +49,36 @@ make run            # uses config/propsight-dev.yaml
 npm run dev         # then open http://localhost:5173
 ```
 
+## Redis mode
+
+With `store: redis`, several gateway instances share one set of limits. Each
+check is one Lua script, run with `EVALSHA`: Redis runs scripts one at a time,
+so reading the bucket, refilling it, taking a token and writing it back is a
+single atomic step that no other instance can interleave with.
+
+- **One clock.** The script reads the time from Redis (`TIME`), not from the
+  gateway, so instances with skewed clocks cannot disagree about refills.
+- **Exact arithmetic.** Lua numbers are 64-bit floats, exact only up to 2^53,
+  so the script counts in microseconds (the current time in nanoseconds is
+  past 2^53). Config validation rejects limits that would not fit. The script
+  also formats numbers itself, because Redis would store a bare Lua number
+  with only 14 significant digits.
+- **Lossless expiry.** A key expires once its bucket would be full again, at
+  an absolute time (`PEXPIREAT`), so even a Redis clock that jumps back cannot
+  expire a bucket that is still being paid back.
+- **Failure.** Every call has a short timeout (50ms by default) and no
+  retries. If Redis is down or slow, `on_limiter_error` decides: `allow`
+  forwards the request (fail open), `deny` answers 503 (fail closed).
+
+Redis mode is the same algorithm as the in-memory token bucket: a test runs
+both on the same random traffic and requires identical decisions. Tests
+against a real Redis in Docker check that three gateways share one limit
+exactly, and that killing or freezing Redis fails fast and recovers.
+
 ## Running the tests
 
 ```sh
-make test     # all tests with the race detector
+make test     # all tests with the race detector (Redis tests need Docker)
 make cover    # the same, plus coverage
 make lint     # go vet and golangci-lint, as CI runs them
 make bench    # the store benchmarks below (about 10 minutes)

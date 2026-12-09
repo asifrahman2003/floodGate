@@ -8,11 +8,21 @@ listen: ":${PORT}"
 # PropSight's gunicorn, on the same machine.
 upstream: "http://127.0.0.1:8000"
 
-# global, sharded or syncmap. See the README for how they compare.
+# global, sharded or syncmap keep limits in this process; see the README for
+# how they compare. PropSight runs one instance, so memory is right here.
 store: sharded
 
+# To share limits between several instances, use Redis instead (token_bucket
+# rules only):
+#
+# store: redis
+# redis:
+#   url_env: FLOODGATE_REDIS_URL  # holds redis://:password@host:6379/0
+#   timeout: 50ms                 # per call; past it, on_limiter_error decides
+#   key_prefix: "floodgate:"
+
 # If a limit can't be checked: allow (fail open) or deny (503). In-memory
-# limits never fail; this matters for Redis mode.
+# limits never fail; this matters when Redis is down or slow.
 on_limiter_error: allow
 
 client_ip:

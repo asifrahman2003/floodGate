@@ -9,6 +9,8 @@ import (
 	"path"
 	"strings"
 
+	"github.com/redis/go-redis/v9"
+
 	"github.com/asifrahman2003/floodGate/internal/clock"
 	"github.com/asifrahman2003/floodGate/internal/config"
 	"github.com/asifrahman2003/floodGate/internal/limiter"
@@ -34,7 +36,7 @@ type keyedLimiter interface {
 	Len() int
 }
 
-func buildRules(cfg *config.Config, clk clock.Clock) ([]*rule, error) {
+func buildRules(cfg *config.Config, clk clock.Clock, rdb *redis.Client) ([]*rule, error) {
 	rules := make([]*rule, 0, len(cfg.Rules))
 	for _, rc := range cfg.Rules {
 		r := &rule{name: rc.Name, exempt: rc.Exempt, exact: map[string]bool{}}
@@ -57,7 +59,7 @@ func buildRules(cfg *config.Config, clk clock.Clock) ([]*rule, error) {
 			if rc.Key == "ip" {
 				r.keyHeader = ""
 			}
-			l, err := newLimiter(rc, cfg.Store, clk)
+			l, err := newLimiter(rc, cfg, clk, rdb)
 			if err != nil {
 				return nil, fmt.Errorf("rule %s: %w", rc.Name, err)
 			}
@@ -69,9 +71,19 @@ func buildRules(cfg *config.Config, clk clock.Clock) ([]*rule, error) {
 }
 
 // newLimiter gives each rule its own limiter, so the same caller has
-// separate counts per rule and keys never collide across rules.
-func newLimiter(rc config.Rule, kind store.Kind, clk clock.Clock) (keyedLimiter, error) {
-	opts := store.Options{Kind: kind}
+// separate counts per rule and keys never collide across rules. In Redis
+// mode the rule name goes in the key prefix for the same reason.
+func newLimiter(rc config.Rule, cfg *config.Config, clk clock.Clock, rdb *redis.Client) (limiter.Limiter, error) {
+	if cfg.Store == config.StoreRedis {
+		if rc.Algorithm != config.TokenBucket {
+			return nil, fmt.Errorf("store redis supports token_bucket only")
+		}
+		return limiter.NewRedisTokenBucket(
+			limiter.TokenBucketConfig{Rate: rc.Limit, Period: rc.Per, Burst: rc.Burst},
+			limiter.RedisOptions{Client: rdb, Prefix: cfg.Redis.KeyPrefix + rc.Name + ":", Timeout: cfg.Redis.Timeout},
+		)
+	}
+	opts := store.Options{Kind: cfg.Store}
 	switch rc.Algorithm {
 	case config.TokenBucket:
 		return limiter.NewTokenBucket(limiter.TokenBucketConfig{Rate: rc.Limit, Period: rc.Per, Burst: rc.Burst, Store: opts}, clk)

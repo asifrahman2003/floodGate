@@ -64,6 +64,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	defer func() { _ = gw.Close() }()
 
 	// SIGTERM is how Render (and Docker) ask a process to stop.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

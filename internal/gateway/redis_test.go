@@ -22,14 +22,18 @@ import (
 )
 
 // redisGateway starts one gateway instance in Redis mode in front of
-// upstream and returns its URL.
+// upstream and returns its URL. extra is more top-level YAML.
 func redisGateway(t *testing.T, srv *testredis.Server, upstream, extra string) string {
+	return redisGatewayWithTimeout(t, srv, upstream, extra, "100ms")
+}
+
+func redisGatewayWithTimeout(t *testing.T, srv *testredis.Server, upstream, extra, timeout string) string {
 	t.Helper()
 	t.Setenv("TEST_GATEWAY_REDIS_URL", srv.URL())
 	cfg, err := config.Parse(strings.NewReader(`
 upstream: `+upstream+`
 store: redis
-redis: { url_env: TEST_GATEWAY_REDIS_URL, timeout: 100ms, key_prefix: "gwtest:" }
+redis: { url_env: TEST_GATEWAY_REDIS_URL, timeout: `+timeout+`, key_prefix: "gwtest:" }
 `+extra+`
 rules:
   - name: ai-chat
@@ -83,15 +87,19 @@ func TestRedisModeInstancesShareOneLimit(t *testing.T) {
 	// Three gateways, one Redis. 300 requests hit them round-robin, all at
 	// once. With a burst of 25, exactly 25 may pass in total: each gateway
 	// alone would have allowed 25 of its own.
+	//
+	// This tests sharing, not speed, so the timeout is generous, and a check
+	// that fails anyway is denied (503) instead of waved through. With fail
+	// open, a slow machine (CI, with the race detector) turned timed-out
+	// checks into 200s that looked like the limit was broken.
 	srv := testredis.Start(t)
 	up, hits := countingUpstream(t)
-	fronts := []string{
-		redisGateway(t, srv, up.URL, ""),
-		redisGateway(t, srv, up.URL, ""),
-		redisGateway(t, srv, up.URL, ""),
+	var fronts []string
+	for range 3 {
+		fronts = append(fronts, redisGatewayWithTimeout(t, srv, up.URL, "on_limiter_error: deny", "5s"))
 	}
 
-	var ok, limited atomic.Int64
+	var ok, limited, other atomic.Int64
 	var wg sync.WaitGroup
 	for i := range 300 {
 		wg.Go(func() {
@@ -100,11 +108,16 @@ func TestRedisModeInstancesShareOneLimit(t *testing.T) {
 				ok.Add(1)
 			case 429:
 				limited.Add(1)
+			default:
+				other.Add(1)
 			}
 		})
 	}
 	wg.Wait()
 
+	if other.Load() != 0 {
+		t.Fatalf("%d requests got neither 200 nor 429: limit checks failed, so sharing was not tested", other.Load())
+	}
 	if ok.Load() != 25 || limited.Load() != 275 {
 		t.Fatalf("allowed %d and limited %d across 3 gateways, want exactly 25 and 275", ok.Load(), limited.Load())
 	}

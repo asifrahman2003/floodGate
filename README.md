@@ -107,8 +107,12 @@ rules:                             # the first match wins
   gateway's own responses carry CORS headers, so a browser app can read a 429.
 - **Metrics** (`floodgate_requests_total{rule,outcome}`, limiter latency,
   request latency, client-IP fallbacks, limiter and upstream errors, keys
-  held) are served only to loopback, unless `metrics.token_env` names a
-  variable holding a bearer token.
+  held) need a bearer token when `metrics.token_env` names the variable that
+  holds it, and are off while that variable is empty. Without `token_env`
+  (local development) they answer loopback connections that carry no
+  forwarding headers. Loopback alone is not enough: behind a proxy on the
+  same machine, as on Render, every visitor arrives over loopback. That
+  is how `/metrics` was briefly public in production.
 - **Redis mode:** `store: redis` with `redis.url_env` naming the variable that
   holds the Redis URL (it may contain a password, so it never goes in the
   file), and `redis.timeout` (50ms by default).

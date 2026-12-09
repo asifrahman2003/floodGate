@@ -41,8 +41,10 @@ cors:
   allowed_origins: ["${PROPSIGHT_ALLOWED_ORIGINS}"]
 
 metrics:
-  # When this variable is set, /metrics needs "Authorization: Bearer <token>".
-  # When it is not, /metrics answers only requests from this machine.
+  # /metrics needs "Authorization: Bearer <token>", with the token in this
+  # variable. While the variable is empty, /metrics is off. (Without
+  # token_env it would answer connections from this machine, but Render's
+  # proxy connects from this machine for every visitor.)
   token_env: FLOODGATE_METRICS_TOKEN
 
 # First match wins.

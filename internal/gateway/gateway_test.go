@@ -503,6 +503,32 @@ func TestHealthz(t *testing.T) {
 }
 
 func TestMetricsAccess(t *testing.T) {
+	t.Run("token configured but not set: off for everyone", func(t *testing.T) {
+		// What Render looked like: its proxy reaches the container over
+		// loopback, so a loopback fallback made /metrics public.
+		t.Setenv("TEST_UNSET_METRICS_TOKEN", "")
+		h := newHarness(t, "metrics: {token_env: TEST_UNSET_METRICS_TOKEN}\n", nil)
+		for _, peer := range []string{"127.0.0.1:4000", "[::1]:4000", "203.0.113.5:4000"} {
+			if rec := h.serve("GET", "/metrics", peer, nil); rec.Code != 404 {
+				t.Errorf("peer %s: %d, want 404", peer, rec.Code)
+			}
+		}
+	})
+	t.Run("no token: loopback, but not through a proxy", func(t *testing.T) {
+		h := newHarness(t, "client_ip: {trusted_header: CF-Connecting-IP, trusted_proxies: [127.0.0.0/8]}\n", nil)
+		if rec := h.serve("GET", "/metrics", "127.0.0.1:4000", nil); rec.Code != 200 {
+			t.Errorf("plain loopback request: %d, want 200", rec.Code)
+		}
+		for _, hdr := range []map[string]string{
+			{"X-Forwarded-For": "198.51.100.7"},
+			{"Forwarded": "for=198.51.100.7"},
+			{"CF-Connecting-IP": "198.51.100.7"},
+		} {
+			if rec := h.serve("GET", "/metrics", "127.0.0.1:4000", hdr); rec.Code != 404 {
+				t.Errorf("loopback request with %v: %d, want 404 (it came through a proxy)", hdr, rec.Code)
+			}
+		}
+	})
 	t.Run("no token: loopback only", func(t *testing.T) {
 		h := newHarness(t, "", nil)
 		h.do(t, "GET", "/markets", nil)

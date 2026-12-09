@@ -35,9 +35,11 @@ bursts and floods, PropSight counts daily usage.
 2. Commit PropSight's `deploy/`, `.dockerignore` and `render.yaml`, and push.
    If Render does not apply the Blueprint change on its own, open the
    Blueprint in the Render dashboard and choose **Sync**.
-3. Optional: set `FLOODGATE_METRICS_TOKEN` in the service's environment to a
-   long random value, to read `/metrics` with
-   `Authorization: Bearer <token>`.
+3. Set `FLOODGATE_METRICS_TOKEN` in the service's environment to a long
+   random value (`openssl rand -hex 32`), to read `/metrics` with
+   `Authorization: Bearer <token>`. Without it, `/metrics` is off. (Before
+   v0.1.1 it fell back to "this machine only", and since Render's proxy
+   reaches the container over loopback, that made it public.)
 4. Check the live API:
    ```sh
    deploy/propsight/verify.sh https://<your-api>.onrender.com

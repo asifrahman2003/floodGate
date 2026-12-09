@@ -46,7 +46,8 @@ type Gateway struct {
 	log         *slog.Logger
 	origins     map[string]bool
 	denyOnError bool
-	metricsAuth string // bearer token for /metrics; empty means loopback only
+	metricsMode metricsAccess
+	metricsAuth string // bearer token for /metrics, in metricsToken mode
 	cleanup     time.Duration
 	redis       *redis.Client // nil unless store is redis
 }
@@ -82,7 +83,17 @@ func New(cfg *config.Config, clk clock.Clock, m *metrics.Metrics, log *slog.Logg
 	for _, o := range cfg.CORS.AllowedOrigins {
 		g.origins[o] = true
 	}
-	if cfg.Metrics.TokenEnv != "" {
+	switch {
+	case cfg.Metrics.TokenEnv == "":
+		g.metricsMode = metricsLocal
+	case os.Getenv(cfg.Metrics.TokenEnv) == "":
+		// A token was meant to protect /metrics but none is set. Falling
+		// back to "this machine only" is not safe: a proxy on the same
+		// machine (Render's, for one) makes every visitor look local.
+		g.metricsMode = metricsOff
+		log.Warn("metrics.token_env is set but the variable is empty, so /metrics is off", "variable", cfg.Metrics.TokenEnv)
+	default:
+		g.metricsMode = metricsToken
 		g.metricsAuth = os.Getenv(cfg.Metrics.TokenEnv)
 	}
 	g.proxy = newProxy(cfg, g.upstreamError)
@@ -344,15 +355,43 @@ func (g *Gateway) upstreamError(w http.ResponseWriter, r *http.Request, err erro
 	g.writeError(w, r, http.StatusBadGateway, "The service is not responding. Please try again shortly.", 0)
 }
 
-// metricsAllowed lets loopback callers read /metrics when no token is set,
-// and everyone with the right bearer token when one is.
+// metricsAccess is who may read /metrics.
+type metricsAccess int
+
+const (
+	// metricsLocal: no token configured (local development). Requests from
+	// this machine only, and not ones that came through a proxy.
+	metricsLocal metricsAccess = iota
+	// metricsToken: a token is configured and set. It is always required.
+	metricsToken
+	// metricsOff: a token is configured but not set. Nobody.
+	metricsOff
+)
+
+// metricsAllowed decides who may read /metrics.
 func (g *Gateway) metricsAllowed(r *http.Request) bool {
-	if g.metricsAuth == "" {
-		return peerAddr(r).IsLoopback()
+	switch g.metricsMode {
+	case metricsToken:
+		got, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		// Constant-time, so response timing does not reveal how much matched.
+		return ok && subtle.ConstantTimeCompare([]byte(got), []byte(g.metricsAuth)) == 1
+	case metricsLocal:
+		// A loopback connection is not proof of a local caller: a reverse
+		// proxy on the same machine connects over loopback for everyone.
+		// Proxies add forwarding headers, so a request carrying one came
+		// from outside.
+		return peerAddr(r).IsLoopback() && !g.cameThroughProxy(r)
+	default:
+		return false
 	}
-	got, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	// Constant-time, so response timing does not reveal how much matched.
-	return ok && subtle.ConstantTimeCompare([]byte(got), []byte(g.metricsAuth)) == 1
+}
+
+func (g *Gateway) cameThroughProxy(r *http.Request) bool {
+	h := r.Header
+	if len(h["X-Forwarded-For"]) > 0 || len(h["Forwarded"]) > 0 {
+		return true
+	}
+	return g.ip.header != "" && len(h[g.ip.header]) > 0
 }
 
 // statusWriter records the status code for metrics. It keeps Flush and

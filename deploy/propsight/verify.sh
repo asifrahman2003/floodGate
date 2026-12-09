@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # File: deploy/propsight/verify.sh
 # Author: Asifur Rahman
-# Purpose: Checks a live PropSight API behind floodGate: health, limit headers, 429s, and that a forged client IP is ignored.
+# Purpose: Checks a live PropSight API behind floodGate: health, limit headers, 429s, forged client IPs, and that /metrics is not public.
 #
 # Usage: deploy/propsight/verify.sh https://propsight-api.onrender.com
 #
@@ -64,6 +64,10 @@ done
 grep -q '^HTTP/[0-9.]* 429' <<<"$resp" && pass "status 429" || bad "status is not 429"
 grep -qi '^retry-after: [1-9]' <<<"$resp" && pass "Retry-After: $(grep -i '^retry-after' <<<"$resp" | cut -d' ' -f2)" || bad "no Retry-After"
 grep -q '"retryAfterSeconds"' <<<"$resp" && pass "JSON body with error and retryAfterSeconds" || bad "body is not floodGate's JSON"
+
+echo "5. floodGate's /metrics is not public"
+code=$(curl -s -o /dev/null -w '%{http_code}' "$API/metrics")
+[ "$code" != 200 ] && pass "/metrics without a token: $code" || bad "/metrics without a token: 200 (set FLOODGATE_METRICS_TOKEN)"
 
 echo
 if [ "$fail" = 0 ]; then

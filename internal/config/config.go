@@ -84,9 +84,11 @@ type CORS struct {
 
 // Metrics controls the Prometheus endpoint at /metrics.
 type Metrics struct {
-	// TokenEnv names an environment variable holding a bearer token. When
-	// that variable is set, /metrics needs "Authorization: Bearer <token>".
-	// Without a token, /metrics answers only connections from loopback.
+	// TokenEnv names an environment variable holding a bearer token, and
+	// then /metrics always needs "Authorization: Bearer <token>". If the
+	// variable is empty, /metrics is off. Leave TokenEnv out only where no
+	// proxy runs on the same machine (local development): /metrics then
+	// answers loopback connections that carry no forwarding headers.
 	TokenEnv string `yaml:"token_env"`
 }
 

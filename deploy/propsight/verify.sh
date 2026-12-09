@@ -32,16 +32,23 @@ echo "2. Pages are served through floodGate"
 limit=$(header "$API/markets" RateLimit-Limit)
 [ "$limit" = 60 ] && pass "/markets has RateLimit-Limit: 60 (the default rule's burst)" || bad "/markets RateLimit-Limit is '$limit', want 60"
 
-echo "3. A forged CF-Connecting-IP is ignored"
-# Each request claims to come from a different visitor. If Cloudflare
-# overwrites the header, as the config assumes, they are all one visitor and
-# the ai-chat rule (burst 2) refuses all but the first two.
-codes=""
+echo "3. A forged CF-Connecting-IP never decides who the caller is"
+# Each request claims to come from a different visitor. Two outcomes are
+# safe: Cloudflare refuses a visitor-supplied CF-Connecting-IP outright (403,
+# "error code: 1000", which is what it does in front of Render), or it
+# overwrites the header, so all six are one visitor and the ai-chat rule
+# (burst 2) refuses all but two. Anything else means the forgery got through.
+codes="" edge403=0
 for i in $(seq 6); do
-  codes+="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "CF-Connecting-IP: 203.0.113.$((RANDOM % 250 + 1))" "$API/agent/chat") "
+  out=$(curl -s -D - -o /dev/null -X POST -H "CF-Connecting-IP: 203.0.113.$((RANDOM % 250 + 1))" "$API/agent/chat" | tr -d '\r')
+  code=$(awk 'NR == 1 { print $2 }' <<<"$out")
+  codes+="$code "
+  if [ "$code" = 403 ] && grep -qi '^server: cloudflare' <<<"$out"; then edge403=$((edge403 + 1)); fi
 done
 n429=$(grep -o 429 <<<"$codes" | wc -l | tr -d ' ')
-if [ "$n429" -ge 4 ]; then
+if [ "$edge403" = 6 ]; then
+  pass "6 chat requests with 6 forged IPs: $codes(Cloudflare refused them before they reached the service)"
+elif [ "$n429" -ge 4 ]; then
   pass "6 chat requests with 6 forged IPs: $codes(counted as one visitor)"
 else
   bad "6 chat requests with 6 forged IPs: $codes(the forged header was believed: restrict client_ip.trusted_proxies)"

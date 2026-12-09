@@ -5,7 +5,7 @@ who each caller is, and turns away callers who go too fast with a `429` before
 the API ever sees the request. Limits use a token bucket or a sliding-window
 counter, kept in memory or shared by several instances through Redis.
 
-It is built to run in front of
+It runs in production in front of
 [PropSight](https://github.com/asifrahman2003/PropSight), a housing analytics
 app, on a single free Render container.
 
@@ -298,10 +298,13 @@ them in the right order. PropSight's own limits (failed sign-ins, sign-ups,
 daily AI quotas) stay as a second layer: floodGate stops bursts and floods,
 PropSight counts daily usage.
 
-Status: prepared and tested locally (the production image, startup order,
-SIGTERM handling, a crash of either process, and every rule); not yet live.
+It is live at `propsight-api.onrender.com`, checked with
+[a script](deploy/propsight/verify.sh): `/health` is never limited, pages
+carry RateLimit headers, a burst on the AI chat gets a `429` with
+`Retry-After`, and a forged `CF-Connecting-IP` never decides who a caller is
+(Cloudflare, in front of Render, refuses any request that sets it).
 [deploy/propsight](deploy/propsight/README.md) has the files, the deploy
-steps, a script that verifies the live site, and how to roll back.
+steps and how to roll back.
 
 To try it in front of a local PropSight instead: Vite's dev server sends
 `/api` to port 5050, so floodGate takes that port and Flask moves to 5052.

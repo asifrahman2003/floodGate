@@ -44,9 +44,12 @@ bursts and floods, PropSight counts daily usage.
    ```
    It checks that `/health` is never limited, that pages carry RateLimit
    headers, that a 429 has `Retry-After` and a JSON body, and that a forged
-   `CF-Connecting-IP` is ignored (the config trusts that header because
-   Cloudflare, in front of Render, overwrites it; this check proves it). The
-   chat requests it sends have no question, so they cost nothing.
+   `CF-Connecting-IP` never decides who the caller is. The config trusts that
+   header from every peer; this check is what makes that safe to rely on. In
+   front of Render, Cloudflare goes further than overwriting the header: it
+   refuses any request that carries one from a visitor (`403`,
+   `error code: 1000`), so a forgery never reaches the service. The chat
+   requests the script sends have no question, so they cost nothing.
 5. By hand: the site loads, and Ask PropSight streams an answer.
 
 ## Trying it locally

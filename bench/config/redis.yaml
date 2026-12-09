@@ -1,0 +1,19 @@
+# File: bench/config/redis.yaml
+# Author: Asifur Rahman
+# Purpose: Load-test config, Redis mode: the same rule as memory.yaml, with limits kept in Redis.
+
+listen: "127.0.0.1:8080"
+upstream: "http://127.0.0.1:9090"
+store: redis
+redis:
+  url_env: FLOODGATE_REDIS_URL
+  timeout: 50ms
+log_level: warn
+
+rules:
+  - name: bench
+    key: header:X-Bench-Key
+    algorithm: token_bucket
+    limit: 1000000000
+    per: 1s
+    burst: 1000000

@@ -1,0 +1,19 @@
+# File: bench/config/many-keys.yaml
+# Author: Asifur Rahman
+# Purpose: Load-test config for a million callers: PropSight's default per-caller limit, no eviction during the run.
+
+# Each caller sends one request, well inside this limit. Cleanup is pushed
+# out past the test, so memory is measured with every caller still held.
+listen: "127.0.0.1:8080"
+upstream: "http://127.0.0.1:9090"
+store: sharded
+log_level: warn
+cleanup_interval: 1h
+
+rules:
+  - name: bench
+    key: header:X-Bench-Key
+    algorithm: token_bucket
+    limit: 300
+    per: 1m
+    burst: 60

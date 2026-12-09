@@ -16,6 +16,8 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/redis/go-redis/v9"
+
 	"github.com/asifrahman2003/floodGate/internal/clock"
 	"github.com/asifrahman2003/floodGate/internal/config"
 	"github.com/asifrahman2003/floodGate/internal/gateway"
@@ -59,6 +61,7 @@ func run() error {
 		return err
 	}
 	log := slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
+	redis.SetLogger(gateway.RedisLogger(log))
 
 	gw, err := gateway.New(cfg, clock.Real{}, metrics.New(), log)
 	if err != nil {

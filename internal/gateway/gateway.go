@@ -129,6 +129,22 @@ func newRedisClient(c config.Redis, log *slog.Logger) (*redis.Client, error) {
 	return rdb, nil
 }
 
+// RedisLogger sends the Redis client library's own messages (such as "failed
+// to dial" while Redis is down) to log, so they come out as JSON like every
+// other line instead of as plain text. Pass it to redis.SetLogger once, at
+// startup: the library keeps a single global logger.
+func RedisLogger(log *slog.Logger) interface {
+	Printf(ctx context.Context, format string, v ...any)
+} {
+	return redisLogger{log}
+}
+
+type redisLogger struct{ log *slog.Logger }
+
+func (l redisLogger) Printf(ctx context.Context, format string, v ...any) {
+	l.log.WarnContext(ctx, "redis client", "detail", fmt.Sprintf(format, v...))
+}
+
 // Close releases the gateway's connections to Redis, if any.
 func (g *Gateway) Close() error {
 	if g.redis != nil {
@@ -241,7 +257,7 @@ func (g *Gateway) handle(w http.ResponseWriter, r *http.Request) string {
 	setRateLimitHeaders(w.Header(), d)
 	if !d.Allowed {
 		g.metrics.Requests.WithLabelValues(rl.name, metrics.OutcomeLimited).Inc()
-		g.log.Debug("rate limited", "rule", rl.name, "key", key, "retry_after", d.RetryAfter)
+		g.log.Debug("rate limited", "rule", rl.name, "key", key, "retry_after", d.RetryAfter.Round(time.Millisecond).String())
 		secs := ceilSeconds(d.RetryAfter)
 		w.Header().Set("Retry-After", strconv.Itoa(secs))
 		g.writeError(w, r, http.StatusTooManyRequests,

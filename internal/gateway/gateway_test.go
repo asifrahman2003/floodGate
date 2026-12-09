@@ -195,6 +195,18 @@ func TestLimitedRouteHeadersAnd429(t *testing.T) {
 	}
 }
 
+func TestRedisLoggerWritesJSON(t *testing.T) {
+	var buf bytes.Buffer
+	RedisLogger(slog.New(slog.NewJSONHandler(&buf, nil))).Printf(context.Background(), "failed to dial after %d attempts", 5)
+	var line map[string]any
+	if err := json.Unmarshal(buf.Bytes(), &line); err != nil {
+		t.Fatalf("not a JSON line: %q", buf.String())
+	}
+	if line["level"] != "WARN" || line["detail"] != "failed to dial after 5 attempts" {
+		t.Fatalf("logged %v", line)
+	}
+}
+
 func TestRetryAfterIsAtLeastOneSecond(t *testing.T) {
 	if got := ceilSeconds(time.Nanosecond); got != 1 {
 		t.Errorf("ceilSeconds(1ns) = %d, want 1", got)
